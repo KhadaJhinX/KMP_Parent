@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.atguigu.kmp.mapper.KnowledgeQuestionClusterMapper">
+    <!-- 带条件的查询 -->
+    <select id="getPageList" resultType="com.atguigu.kmp.entity.KnowledgeQuestionCluster">
+        select kkqc.id,
+        kkqc.standard_question,
+        kkqc.standard_answer,
+        kkqc.knowledge_unit_id,
+        kkqc.knowledge_group_id,
+        kkqc.status,
+        kkqc.association_count,
+        kkqc.faq_click_count,
+        kkqc.exposure_count,
+        kkqc.helpful_count,
+        kkqc.unhelpful_count,
+        kkqc.refusal_count,
+        kkqc.recent_questions,
+        kkqc.create_user_id,
+        kku.knowledge_unit_name,
+        kkg.knowledge_group_name
+        from kmp_knowledge_question_cluster kkqc
+        inner join kmp_knowledge_unit kku
+        on kkqc.knowledge_unit_id = kku.id and kku.is_deleted = 0
+        inner join kmp_knowledge_group kkg
+        on kkqc.knowledge_group_id = kkg.id and kkg.is_deleted = 0
+        <where>
+            kkqc.is_deleted = 0
+            <if test="dto.knowledgeUnitName != null and dto.knowledgeUnitName != ''">
+                and kku.knowledge_Unit_Name like concat("%",#{dto.knowledgeUnitName},"%")
+            </if>
+            <if test="dto.standardQuestion != null and dto.standardQuestion != ''">
+                and kkqc.standard_Question like concat("%",#{dto.standardQuestion},"%")
+            </if>
+            <if test="dto.status != null">
+                and kkqc.status = #{dto.status}
+            </if>
+        </where>
+        order by kkqc.create_time desc
+    </select>
+    <!-- 根据id查看详情 -->
+    <select id="getDetailsById" resultType="com.atguigu.kmp.entity.KnowledgeQuestionCluster">
+        select kkqc.id,
+        kkqc.standard_question,
+        kkqc.standard_answer,
+        kkqc.knowledge_unit_id,
+        kkqc.knowledge_group_id,
+        kkqc.status,
+        kkqc.association_count,
+        kkqc.faq_click_count,
+        kkqc.exposure_count,
+        kkqc.helpful_count,
+        kkqc.unhelpful_count,
+        kkqc.refusal_count,
+        kkqc.recent_questions,
+        kkqc.create_user_id,
+        kku.knowledge_unit_name,
+        kkg.knowledge_group_name
+        from kmp_knowledge_question_cluster kkqc
+        inner join kmp_knowledge_unit kku
+        on kkqc.knowledge_unit_id = kku.id and kku.is_deleted = 0
+        inner join kmp_knowledge_group kkg
+        on kkqc.knowledge_group_id = kkg.id and kkg.is_deleted = 0
+        <where>
+            kkqc.is_deleted = 0 and kkqc.id = #{id}
+        </where>
+    </select>
+    <!-- 查询热门FAQ -->
+    <select id="selectRecommendedFaqs" resultType="com.atguigu.kmp.entity.KnowledgeQuestionCluster">
+        select
+        kkqc.id,
+        kkqc.standard_question,
+        ROUND(100 * (
+        0.35 * LEAST(COALESCE(kkqc.association_count, 0) / 20.0, 1)
+        + 0.20 * LEAST(COALESCE(kkqc.faq_click_count, 0) / 10.0, 1)
+        + 0.25 * LEAST((COALESCE(kkqc.faq_click_count, 0) + 1) / (COALESCE(kkqc.exposure_count, 0) + 5.0), 1)
+        + 0.20 * ((COALESCE(kkqc.helpful_count, 0) + 1) / (COALESCE(kkqc.helpful_count, 0) +
+        COALESCE(kkqc.unhelpful_count, 0) + 2.0))
+        ), 2) AS hot_score
+        from kmp.kmp_knowledge_question_cluster kkqc
+        inner join kmp.kmp_knowledge_unit kku
+        on kkqc.knowledge_unit_id = kku.id and kku.is_deleted = 0
+        <where>
+            kkqc.is_deleted = 0
+            and kkqc.status = 2
+            <if test="itemName != null and itemName != ''">
+                and kku.knowledge_unit_name = #{itemName}
+            </if>
+        </where>
+        order by hot_score desc,
+        kkqc.association_count desc,
+        kkqc.faq_click_count,
+        kkqc.id desc
+        limit #{faqLimit}
+
+    </select>
+</mapper>
